@@ -295,7 +295,7 @@ export function PortalShell({ children }: { children: ReactNode }) {
         >
           <div
             data-ui="breadcrumb"
-            className="flex shrink-0 items-center [gap:14px] [font-size:var(--text-sm)] [color:var(--muted)] [@media(width<=800px)]:[gap:11px] [&_strong]:font-medium [&_strong]:[color:var(--subtle)]"
+            className="flex min-w-0 items-center [@media(width<=640px)]:flex-1 max-[801px]:[&_span]:hidden [&_button]:shrink-0 [&_strong]:truncate [gap:14px] [font-size:var(--text-sm)] [color:var(--muted)] [@media(width<=800px)]:[gap:11px] [&_strong]:font-medium [&_strong]:[color:var(--subtle)]"
           >
             <button
               data-ui="icon-button mobile-menu"
@@ -455,7 +455,7 @@ function AccountMenu({
         aria-expanded={open}
         aria-controls="account-links"
         onClick={() => setOpen(!open)}
-        className="flex h-11 cursor-pointer items-center gap-1.5 rounded-full px-1 text-[var(--subtle)] hover:bg-[var(--soft)] aria-expanded:bg-[var(--soft)]"
+        className="flex h-11 cursor-pointer items-center gap-1 rounded-xl px-1 max-[641px]:w-11 max-[641px]:justify-center max-[641px]:bg-[var(--accent-soft)] aria-expanded:ring-2 aria-expanded:ring-[var(--accent)] text-[var(--subtle)] hover:bg-[var(--soft)] aria-expanded:bg-[var(--soft)]"
       >
         <span
           data-ui="avatar small"
@@ -463,21 +463,21 @@ function AccountMenu({
         >
           {name.charAt(0)}
         </span>
-        <ChevronDown size={16} className={open ? 'rotate-180' : ''} />
+        <ChevronDown size={16} className={`max-[641px]:hidden ${open ? 'rotate-180' : ''}`} />
       </button>
       <nav
         hidden={!open}
         id="account-links"
         aria-label="مدیریت حساب"
-        className="absolute left-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-32px)] rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-xl"
+        className="absolute left-0 top-full z-50 mt-2 max-h-[calc(100dvh-84px-env(safe-area-inset-bottom))] w-72 max-w-[calc(100vw-32px)] overflow-y-auto overscroll-contain [@media(width<=640px)]:w-[min(22rem,calc(100vw-32px))] rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-2 shadow-xl"
       >
         <div className="mb-2 flex items-center gap-3 rounded-xl bg-[var(--tint)] p-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-lg font-bold text-[var(--accent-dark)]">
             {name.charAt(0)}
           </span>
           <div className="min-w-0">
-            <strong className="block truncate">{name}</strong>
-            <bdi dir="ltr" className="text-xs text-[var(--subtle)]">
+            <strong className="block truncate text-[var(--text)]">{name}</strong>
+            <bdi dir="ltr" className="block truncate text-right text-xs text-[var(--subtle)]">
               {phone}
             </bdi>
           </div>
@@ -489,7 +489,7 @@ function AccountMenu({
               key={href}
               href={href}
               onClick={close}
-              className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-[var(--soft)]"
+              className="flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 font-medium hover:bg-[var(--soft)] active:bg-[var(--accent-soft)]"
             >
               <Icon size={18} className="text-[var(--accent-dark)]" />
               {label}
@@ -502,7 +502,7 @@ function AccountMenu({
             close();
             onLogout();
           }}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[var(--negative)] hover:bg-[var(--negative-soft)]"
+          className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 font-medium text-[var(--negative)] active:bg-[var(--negative-soft)] hover:bg-[var(--negative-soft)]"
         >
           <LogOut size={18} />
           خروج از حساب
