@@ -47,6 +47,10 @@ const messages: Record<string, string> = {
   user_inactive: 'برای ادامه، حساب کاربری فعال لازم است.',
 
   unauthorized: 'نشست شما پایان یافته است. دوباره وارد شوید.',
+  otp_missing: 'کد پیامکی دیگر معتبر نیست. کد جدید بگیرید.',
+  authenticator_not_enabled: 'برای برداشت رمزارز ابتدا Google Authenticator را فعال کنید.',
+  authenticator_required: 'کد Google Authenticator را وارد کنید.',
+  authenticator_unavailable: 'سرویس احراز هویت فعلاً در دسترس نیست.',
   authenticator_invalid: 'کد برنامه احراز هویت معتبر نیست. کد جدید را وارد کنید.',
   authenticator_setup_required: 'راه‌اندازی منقضی شده است. دوباره شروع کنید.',
   authenticator_locked: 'تعداد تلاش‌ها زیاد است. چند دقیقه دیگر دوباره امتحان کنید.',

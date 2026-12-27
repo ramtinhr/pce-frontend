@@ -7,6 +7,7 @@ import { digits } from '@/lib/format';
 export function VerificationCodeInput({
   value,
   onChange,
+  autoFocus = true,
   masked = false,
   disabled = false,
   invalid = false,
@@ -14,6 +15,7 @@ export function VerificationCodeInput({
 }: {
   value: string;
   onChange: (value: string) => void;
+  autoFocus?: boolean;
   masked?: boolean;
   disabled?: boolean;
   invalid?: boolean;
@@ -30,7 +32,7 @@ export function VerificationCodeInput({
       inputMode="numeric"
       autoComplete="one-time-code"
       required
-      autoFocus
+      autoFocus={autoFocus}
       disabled={disabled}
       maxLength={6}
       minLength={6}
