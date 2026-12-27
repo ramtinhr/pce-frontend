@@ -233,26 +233,35 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   }
 }
-@container (max-width:680px) {
+@container (max-width: 680px) {
   .secured {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 16px;
-  }
-  .secured .link {
-    grid-column: 1/-1;
-    border-top: 1px solid var(--line);
-    padding-top: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px 16px;
   }
   .metric {
-    align-items: start;
-    flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .metric + .metric,
+  .secured .link {
+    border-block-start: 1px solid var(--line);
+  }
+  .metric > div {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    min-width: 0;
   }
   .metric strong {
+    min-width: 0;
+    margin: 0;
+    margin-inline-start: auto;
+    text-align: end;
     font-size: var(--text-sm);
   }
-
 }
 @media (max-width: 640px) {
   .assets table {
