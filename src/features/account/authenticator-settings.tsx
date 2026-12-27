@@ -182,6 +182,7 @@ export function AuthenticatorSettings() {
           >
             {disable && <p>برای تأیید، کد ۶ رقمی فعلی برنامه را وارد کنید.</p>}
             <VerificationCodeInput
+              masked
               value={code}
               disabled={busy}
               invalid={!!error}

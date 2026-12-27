@@ -7,12 +7,14 @@ import { digits } from '@/lib/format';
 export function VerificationCodeInput({
   value,
   onChange,
+  masked = false,
   disabled = false,
   invalid = false,
   describedBy,
 }: {
   value: string;
   onChange: (value: string) => void;
+  masked?: boolean;
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
@@ -21,7 +23,8 @@ export function VerificationCodeInput({
     <OTPInput
       containerClassName="otp-input"
       dir="ltr"
-      aria-label="کد تأیید ۶ رقمی"
+      type={masked ? 'password' : 'text'}
+      aria-label={masked ? 'کد ۶ رقمی Google Authenticator' : 'کد تأیید ۶ رقمی'}
       aria-invalid={invalid}
       aria-describedby={describedBy}
       inputMode="numeric"
@@ -47,7 +50,7 @@ export function VerificationCodeInput({
               key={index}
               {...ui(`otp-slot${slot.isActive ? ' active' : ''}${invalid ? ' invalid' : ''}`)}
             >
-              {slot.char}
+              {masked && slot.char ? '●' : slot.char}
               {slot.hasFakeCaret && (
                 <span
                   data-ui="otp-caret"

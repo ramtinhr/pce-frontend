@@ -204,12 +204,12 @@ export function Login() {
                         key={challenge}
                         value={code}
                         disabled={busy}
-                        invalid={Boolean(error)}
-                        describedBy={error ? 'login-error' : undefined}
+                        invalid={factor === null && Boolean(error)}
+                        describedBy={factor === null && error ? 'login-error' : undefined}
                         onChange={(normalized) => {
                           setCode(normalized);
                           setError('');
-                          if (normalized.length === 6) void verify(normalized);
+                          if (factor === null && normalized.length === 6) void verify(normalized);
                         }}
                       />
                     </Field>
@@ -266,11 +266,21 @@ export function Login() {
                     />
                   </Field>
                 )}
-                {challenge && factor !== null && <label className="grid gap-2">
-                  کد Google Authenticator
-                  <input autoFocus dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                    value={factor} onChange={(event) => setFactor(event.target.value)} />
-                </label>}
+                {challenge && factor !== null && (
+                  <Field label="کد Google Authenticator">
+                    <VerificationCodeInput
+                      masked
+                      value={factor}
+                      disabled={busy}
+                      invalid={Boolean(error)}
+                      describedBy={error ? 'login-error' : undefined}
+                      onChange={(normalized) => {
+                        setFactor(normalized);
+                        setError('');
+                      }}
+                    />
+                  </Field>
+                )}
                 {error && (
                   <p
                     id="login-error"
