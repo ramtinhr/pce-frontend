@@ -67,7 +67,7 @@ export function AuthenticatorSettings() {
             )}
           </div>
           <p className="mt-1 text-xs leading-6 text-[var(--subtle)]">
-            با فعال‌سازی، پس از کد پیامک باید کد ۶ رقمی برنامه را هم برای ورود وارد کنید.
+            برای برداشت رمزارز، فعال‌سازی این برنامه الزامی است. پس از فعال‌سازی، برای ورود و برداشت تومان علاوه بر کد پیامک، کد برنامه را هم وارد کنید.
           </p>
           {security.isPending && <p role="status">در حال بررسی…</p>}
           {security.isError ? (
@@ -182,6 +182,7 @@ export function AuthenticatorSettings() {
           >
             {disable && <p>برای تأیید، کد ۶ رقمی فعلی برنامه را وارد کنید.</p>}
             <VerificationCodeInput
+              masked
               value={code}
               disabled={busy}
               invalid={!!error}

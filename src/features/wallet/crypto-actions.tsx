@@ -1,4 +1,5 @@
 'use client';
+import { useWithdrawalFactor } from './withdrawal-factor';
 import { FundingTerms } from './account-limits';
 import { walletAddressError } from '@/lib/wallet-address';
 import { Select, SelectOption } from '@/components/select';
@@ -147,6 +148,7 @@ function CryptoForm({
     [error, setError] = useState(''),
     [review, setReview] = useState(false),
     [credited, setCredited] = useState<CryptoDeposit | null>(null);
+  const factor = useWithdrawalFactor(action === 'withdraw' && !demo, true);
   const submitting = useRef(false);
   const enabled =
     (action === 'deposit' ? asset.deposit_enabled : asset.withdrawal_enabled) && !demo;
@@ -160,6 +162,7 @@ function CryptoForm({
     try {
       await work();
     } catch (e) {
+      factor.handleError(e);
       setError(fundingError(e, action));
     } finally {
       submitting.current = false;
@@ -210,11 +213,13 @@ function CryptoForm({
       setError('تگ مقصد باید عددی بین صفر و ۴۲۹۴۹۶۷۲۹۵ باشد.');
       return;
     }
+    if (!factor.enrolled) return;
     if (!review) {
       setError('');
       setReview(true);
       return;
     }
+    if (!factor.ready || !factor.code) return;
     await perform(async () => {
       await fundingRequest<{ withdrawal: CryptoWithdrawal }>(userId, '/crypto/withdrawals', {
         asset: asset.asset,
@@ -222,7 +227,7 @@ function CryptoForm({
         amount: canonical,
         destination: destination.trim(),
         ...(tag ? { destination_tag: tag } : {}),
-      });
+      }, factor.code);
       void client.invalidateQueries({ queryKey: ['account-policy'] });
       void client.invalidateQueries({ queryKey: ['wallet'] });
       void client.invalidateQueries({ queryKey: ['entries'] });
@@ -392,6 +397,8 @@ function CryptoForm({
             </>
           )}
         </>
+      ) : enabled && !factor.enrolled ? (
+        factor.field(busy, () => setError(''))
       ) : (
         <>
           {review ? (
@@ -435,7 +442,11 @@ function CryptoForm({
                 data-ui="text-link"
                 className="[font-size:var(--text-xs)] [color:var(--accent)] inline-flex items-center [gap:5px] font-semibold [padding-top:0] [padding-right:0] [padding-bottom:0] [padding-left:0] [&:hover]:[color:var(--accent-dark)]"
                 disabled={busy}
-                onClick={() => setReview(false)}
+                onClick={() => {
+                  factor.reset();
+                  setError('');
+                  setReview(false);
+                }}
               >
                 ویرایش اطلاعات
               </button>
@@ -485,10 +496,11 @@ function CryptoForm({
               </p>
             </>
           )}
+          {review && factor.field(busy, () => setError(''))}
           <button
             data-ui="button primary"
             className="inline-flex items-center justify-center [gap:8px] [border-radius:8px] [padding-top:10px] [padding-right:16px] [padding-bottom:10px] [padding-left:16px] [border-top-width:1px] [border-top-style:solid] [border-top-color:transparent] [border-right-width:1px] [border-right-style:solid] [border-right-color:transparent] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:transparent] [border-left-width:1px] [border-left-style:solid] [border-left-color:transparent] [font-size:var(--text-sm)] font-semibold [min-height:44px] whitespace-nowrap [transition:background_0.15s,_box-shadow_0.15s] [&[data-ui~='primary']]:[background:var(--action)] [&[data-ui~='primary']]:[color:#fff] [&[data-ui~='primary']]:[box-shadow:0_3px_5px_#079a7c08] [&[data-ui~='primary']:hover]:[background:var(--action-hover)] [&[data-ui~='secondary']]:[background:var(--surface)] [&[data-ui~='secondary']]:[border-top-color:var(--line)] [&[data-ui~='secondary']]:[border-right-color:var(--line)] [&[data-ui~='secondary']]:[border-bottom-color:var(--line)] [&[data-ui~='secondary']]:[border-left-color:var(--line)] [&[data-ui~='secondary']]:[color:var(--subtle)] [&[data-ui~='secondary']:hover]:[background:var(--soft)] [&[data-ui~='danger']]:[background:var(--red)] [&[data-ui~='danger']]:[color:#fff] [&[data-ui~='full']]:[width:100%]"
-            disabled={!enabled || busy || !session.data}
+            disabled={!enabled || busy || !session.data || (review && !factor.ready)}
           >
             {busy ? 'در حال ثبت…' : review ? 'تأیید و ثبت درخواست برداشت' : 'بررسی اطلاعات برداشت'}
           </button>

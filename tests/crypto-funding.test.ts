@@ -32,11 +32,13 @@ test('a funding retry keeps its idempotency key across failures and scopes it to
   });
   t.after(() => Reflect.deleteProperty(globalThis, 'localStorage'));
   const keys: string[] = [];
+  const codes: string[] = [];
   let fail = true;
   t.mock.method(
     globalThis,
     'fetch',
     async (_url: string | URL | Request, options?: RequestInit) => {
+      codes.push(JSON.parse(String(options?.body)).authenticator_code);
       keys.push((options?.headers as Record<string, string>)['Idempotency-Key']);
       return new Response(
         JSON.stringify(fail ? { code: 'api_unavailable' } : { withdrawal: { id: 'one' } }),
@@ -45,8 +47,9 @@ test('a funding retry keeps its idempotency key across failures and scopes it to
     },
   );
   const body = { asset: 'USDT', network: 'BEP20', amount: '1', destination: 'recipient' };
-  await assert.rejects(fundingRequest('alice', '/crypto/withdrawals', body));
-  await assert.rejects(fundingRequest('alice', '/crypto/withdrawals', body));
+  await assert.rejects(fundingRequest('alice', '/crypto/withdrawals', body, '123456'));
+  await assert.rejects(fundingRequest('alice', '/crypto/withdrawals', body, '654321'));
+  assert.deepEqual(codes, ['123456', '654321']);
   assert.equal(keys[0], keys[1]);
   await assert.rejects(fundingRequest('bob', '/crypto/withdrawals', body));
   assert.notEqual(keys[0], keys[2]);

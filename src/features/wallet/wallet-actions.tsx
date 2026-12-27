@@ -1,4 +1,5 @@
 'use client';
+import { useWithdrawalFactor } from './withdrawal-factor';
 import { useQueryClient } from '@tanstack/react-query';
 import { FundingTerms } from './account-limits';
 import { walletAddressError } from '@/lib/wallet-address';
@@ -47,6 +48,7 @@ function FiatWalletActions({
   const [bank, setBank] = useState('other');
   const [network, setNetwork] = useState('');
   const [code, setCode] = useState('');
+  const factor = useWithdrawalFactor(action === 'withdraw' && !demo, false);
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -93,6 +95,7 @@ function FiatWalletActions({
       if (demo) throw new Error('demo');
       const intent = withdrawalIntent();
       const res = await api<{ resend_in: number }>('/wallet/withdrawals/otp', { method: 'POST', body: intent });
+      factor.reset();
       setSentIntent(JSON.stringify(intent));
       setCode('');
       setNow(Date.now());
@@ -186,6 +189,7 @@ function FiatWalletActions({
       else await sendCode();
       return;
     }
+    if (!factor.ready) return;
     if (!/^\d{6}$/.test(digits(code))) {
       setError('کد تأیید باید ۶ رقم باشد.');
       return;
@@ -199,6 +203,7 @@ function FiatWalletActions({
           amount: canonical,
           network: asset === 'IRT' ? null : network || networks[0],
           code: digits(code),
+          authenticator_code: factor.code,
           ...(asset === 'IRT' && bank !== 'other'
             ? { recipient_type: 'saved', bank_account_id: bank }
             : {
@@ -215,6 +220,7 @@ function FiatWalletActions({
       await withdrawals.refetch();
       onClose();
     } catch (e) {
+      factor.handleError(e);
       setError(errorText(e));
     } finally {
       setBusy(false);
@@ -228,7 +234,7 @@ function FiatWalletActions({
       description={
         action === 'deposit'
           ? 'مبلغ را وارد کنید و از طریق درگاه بانکی پرداخت کنید.'
-          : 'برداشت پس از تأیید پیامکی ثبت می‌شود و برای بررسی در انتظار می‌ماند.'
+          : 'برداشت پس از تأیید ثبت می‌شود و برای بررسی در انتظار می‌ماند.'
       }
     >
       <form noValidate data-ui="form-stack" className="flex flex-col [gap:19px]" onSubmit={submit}>
@@ -376,7 +382,7 @@ function FiatWalletActions({
               <ShieldCheck size={24} />
               <div>
                 <strong>تأیید درخواست برداشت</strong>
-                <p>کد پیامکی را برای ثبت درخواست وارد کنید.</p>
+                <p>{factor.enabled ? 'کد پیامکی و کد Google Authenticator را وارد کنید.' : 'کد پیامکی را برای ثبت درخواست وارد کنید.'}</p>
               </div>
             </div>
             <div
@@ -429,6 +435,7 @@ function FiatWalletActions({
               className="[font-size:var(--text-xs)] [color:var(--accent)] inline-flex items-center [gap:5px] font-semibold [padding-top:0] [padding-right:0] [padding-bottom:0] [padding-left:0] [&:hover]:[color:var(--accent-dark)]"
               disabled={busy}
               onClick={() => {
+                factor.reset();
                 setStep(1);
                 setCode('');
                 setError('');
@@ -440,7 +447,7 @@ function FiatWalletActions({
               <VerificationCodeInput
                 value={code}
                 disabled={busy}
-                invalid={Boolean(error)}
+                invalid={Boolean(error) && !factor.invalid}
                 describedBy={error ? 'withdrawal-error' : undefined}
                 onChange={(value) => {
                   setCode(value);
@@ -457,6 +464,7 @@ function FiatWalletActions({
             >
               {wait > 0 ? `ارسال دوباره تا ${number(wait)} ثانیه` : 'ارسال دوبارهٔ کد'}
             </button>
+            {factor.field(busy, () => setError(''))}
           </>
         )}
         {error && (
@@ -487,7 +495,7 @@ function FiatWalletActions({
             className="inline-flex items-center justify-center [gap:8px] [border-radius:8px] [padding-top:10px] [padding-right:16px] [padding-bottom:10px] [padding-left:16px] [border-top-width:1px] [border-top-style:solid] [border-top-color:transparent] [border-right-width:1px] [border-right-style:solid] [border-right-color:transparent] [border-bottom-width:1px] [border-bottom-style:solid] [border-bottom-color:transparent] [border-left-width:1px] [border-left-style:solid] [border-left-color:transparent] [font-size:var(--text-sm)] font-semibold [min-height:44px] whitespace-nowrap [transition:background_0.15s,_box-shadow_0.15s] [&[data-ui~='primary']]:[background:var(--action)] [&[data-ui~='primary']]:[color:#fff] [&[data-ui~='primary']]:[box-shadow:0_3px_5px_#079a7c08] [&[data-ui~='primary']:hover]:[background:var(--action-hover)] [&[data-ui~='secondary']]:[background:var(--surface)] [&[data-ui~='secondary']]:[border-top-color:var(--line)] [&[data-ui~='secondary']]:[border-right-color:var(--line)] [&[data-ui~='secondary']]:[border-bottom-color:var(--line)] [&[data-ui~='secondary']]:[border-left-color:var(--line)] [&[data-ui~='secondary']]:[color:var(--subtle)] [&[data-ui~='secondary']:hover]:[background:var(--soft)] [&[data-ui~='danger']]:[background:var(--red)] [&[data-ui~='danger']]:[color:#fff] [&[data-ui~='full']]:[width:100%]"
             disabled={
               busy ||
-              (action === 'withdraw' && step === 2 && code.length !== 6) ||
+              (action === 'withdraw' && step === 2 && (code.length !== 6 || !factor.ready)) ||
               (action === 'deposit' &&
                 (!charge.data?.providers.length || !session.data?.user.id || !!charge.error))
             }

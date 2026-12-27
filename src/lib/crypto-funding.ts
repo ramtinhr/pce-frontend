@@ -41,7 +41,8 @@ export interface DepositAddress {
   destination_tag: string | null;
 }
 export function depositDisabledText(reason?: string | null): string {
-  if (reason === 'account_limit') return 'واریز برای سطح حساب شما غیرفعال است یا سقف مجاز تکمیل شده است.';
+  if (reason === 'account_limit')
+    return 'واریز برای سطح حساب شما غیرفعال است یا سقف مجاز تکمیل شده است.';
   if (reason === 'network_not_configured') return 'اتصال این شبکه هنوز توسط مجموعه فعال نشده است.';
   if (reason === 'wallet_not_enabled' || reason === 'wallet_registration_unavailable')
     return 'کیف پول واریز هنوز توسط مجموعه فعال نشده است. لطفاً کمی بعد دوباره بررسی کنید.';
@@ -71,7 +72,12 @@ export function sumDecimals(left: string, right: string): string {
 }
 // Persist only a digest and UUID. Keep the same instruction across timeouts,
 // closing/reopening a dialog, reloads, and browser restarts. Scope it to the user.
-export async function fundingRequest<T>(userId: string, path: string, body?: unknown): Promise<T> {
+export async function fundingRequest<T>(
+  userId: string,
+  path: string,
+  body?: object,
+  authenticatorCode?: string,
+): Promise<T> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
     new TextEncoder().encode(JSON.stringify([userId, path, body ?? null])),
@@ -83,7 +89,8 @@ export async function fundingRequest<T>(userId: string, path: string, body?: unk
   localStorage.setItem(slot, key);
   const response = await api<T>(path, {
     method: 'POST',
-    body,
+    // Rotating codes are not part of the idempotency key.
+    body: authenticatorCode ? { ...body, authenticator_code: authenticatorCode } : body,
     headers: { 'Idempotency-Key': key },
   });
   localStorage.removeItem(slot);
