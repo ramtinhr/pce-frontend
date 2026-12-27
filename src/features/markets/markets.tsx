@@ -50,7 +50,7 @@ export function Markets() {
       />
       <div
         data-ui="market-summary-grid"
-        className="grid [grid-template-columns:repeat(3,_1fr)] [gap:20px] [margin-bottom:25px] [@media(width<=640px)]:[grid-template-columns:1fr] [@media(width<=640px)]:[gap:10px] [@media(width<=640px)]:[margin-bottom:20px] [@media(width>640px)]:[@media(width<=800px)]:[gap:14px] [@media(width>800px)]:[@media(width<=1000px)]:[gap:12px]"
+        className={`${styles.summary} grid [grid-template-columns:repeat(3,_1fr)] [gap:20px] [margin-bottom:25px] [@media(width<=640px)]:[grid-template-columns:1fr] [@media(width<=640px)]:[gap:10px] [@media(width<=640px)]:[margin-bottom:20px] [@media(width>640px)]:[@media(width<=800px)]:[gap:14px] [@media(width>800px)]:[@media(width<=1000px)]:[gap:12px]`}
       >
         {(symbols.data?.symbols ?? ['USDT_IRT', 'BTC_IRT', 'ETH_IRT']).slice(0, 3).map((s) => (
           <MarketCard key={s} symbol={s} />
