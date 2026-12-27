@@ -86,9 +86,10 @@ export function MarketRow({ symbol, watchlist = false }: { symbol: string; watch
         <Link
           href={`/trade/${symbol}`}
           data-ui="trade-link"
+          aria-label={`معامله ${base}`}
           className="[font-size:var(--text-xs)] inline-flex [gap:4px] items-center [color:var(--accent-dark)] whitespace-nowrap"
         >
-          معامله <ArrowUpLeft size={14} />
+          <span>معامله</span> <ArrowUpLeft size={14} />
         </Link>
       </td>
     </tr>
@@ -110,7 +111,9 @@ export function MarketTable({
         <thead>
           <tr>
             <th>نام ارز</th>
-            <th>آخرین قیمت</th>
+            <th>
+              آخرین قیمت<span className="hidden"> (تومان)</span>
+            </th>
             <th>تغییر ۲۴ ساعته</th>
             <th
               data-ui="volume-cell"

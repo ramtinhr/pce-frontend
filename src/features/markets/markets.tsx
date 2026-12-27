@@ -1,4 +1,5 @@
 'use client';
+import styles from './markets.module.css';
 import { Select, SelectOption } from '@/components/select';
 import { ui } from '@/lib/ui-styles';
 
@@ -107,7 +108,9 @@ export function Markets() {
           retry={() => symbols.refetch()}
           empty={!filtered.length}
         >
-          <MarketTable symbols={filtered} watchlist={tab === 'favorites'} />
+          <div className={styles.list}>
+            <MarketTable symbols={filtered} watchlist={tab === 'favorites'} />
+          </div>
         </State>
         {tab === 'favorites' && (
           <p
