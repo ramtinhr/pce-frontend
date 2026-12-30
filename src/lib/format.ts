@@ -1,4 +1,5 @@
 const names: Record<string, string> = {
+  USD: 'دلار آمریکا',
   USDT: 'تتر',
   BTC: 'بیت‌کوین',
   ETH: 'اتریوم',

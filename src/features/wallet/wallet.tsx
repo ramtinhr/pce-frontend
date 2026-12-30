@@ -88,6 +88,7 @@ export function WalletPage() {
             <div className={styles.balance}>
               <div className={styles.caption}>
                 ارزش تقریبی دارایی‌ها
+                {wallet.data?.balances.some(b=>b.asset==='USD') && !wallet.data?.prices.USD && <small>بدون احتساب دلار نقدی</small>}
                 <button onClick={() => setShow(!show)} aria-label={show ? 'پنهان کردن موجودی' : 'نمایش موجودی'}>
                   {show ? <Eye size={18} /> : <EyeOff size={18} />}
                 </button>
@@ -228,7 +229,7 @@ export function WalletPage() {
                         </bdi>
                       </td>
                       <td>
-                        {show ? (
+                        {show && b.asset === 'USD' && !wallet.data?.prices.USD ? '—' : show ? (
                           <Money
                             value={
                               (Number(b.available) + Number(b.frozen) + Number(b.locked)) *
@@ -244,9 +245,10 @@ export function WalletPage() {
                           data-ui="row-actions"
                           className="flex [gap:14px] [font-size:var(--text-xs)] [color:var(--accent-dark)] [&_>_*]:[padding-top:0] [&_>_*]:[padding-right:0] [&_>_*]:[padding-bottom:0] [&_>_*]:[padding-left:0] [&_>_*]:[font-size:inherit] [&_>_*_+_*]:[border-inline-start:1px_solid_#e3e9ee] [&_>_*_+_*]:[padding-inline-start:14px]"
                         >
+                          {b.asset === 'USD' ? <Link href="/cash?sell=USD">واریز دلار نقدی</Link> : <>
                           <button onClick={() => start('deposit', b.asset)}>واریز</button>
                           {b.asset !== 'IRT' && <Link href={`/trade/${b.asset}_IRT`}>معامله</Link>}
-                          <button onClick={() => start('withdraw', b.asset)}>برداشت</button>
+                          <button onClick={() => start('withdraw', b.asset)}>برداشت</button></>}
                         </div>
                       </td>
                     </tr>

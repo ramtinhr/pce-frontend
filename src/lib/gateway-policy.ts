@@ -2,6 +2,7 @@
 export function allowedRoute(method: string, path: string): boolean {
   const routes: Record<string, RegExp[]> = {
     GET: [
+      /^cash\/(orders|sales)$/,
       /^payments(\/config|\/[a-zA-Z0-9-]+)?$/,
       /^p2p\/(orders|payments|market)$/,
       /^crypto\/(assets|deposits|withdrawals)$/,
@@ -25,6 +26,9 @@ export function allowedRoute(method: string, path: string): boolean {
       /^auction\/orders$/,
     ],
     POST: [
+      /^cash\/sales\/[a-fA-F0-9-]{36}\/(cancel|code|confirm)$/,
+      /^cash\/(orders|sales)$/,
+      /^cash\/pickups\/[a-fA-F0-9-]{36}\/(code|confirm)$/,
       /^settings\/security\/(setup|enable|disable)$/,
       /^kyc\/requests$/,
       /^secured-credit\/requests(\/[a-fA-F0-9-]{36}\/cancel)?$/,

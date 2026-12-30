@@ -81,3 +81,23 @@ test('payment gateway exposes only customer use cases and keeps webhook secret p
   ])
     assert.equal(allowedRoute(method, path), false, `${method} ${path}`);
 });
+test('cash pickup exposes customer actions only', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  for (const method of ['GET', 'POST']) assert.ok(allowedRoute(method, 'cash/orders'));
+  for (const action of ['code', 'confirm'])
+    assert.ok(allowedRoute('POST', 'cash/pickups/' + id + '/' + action));
+  for (const path of [
+    'sites',
+    'transfers',
+    'receipts',
+    'orders/' + id + '/decision',
+    'pickups/' + id + '/release',
+  ])
+    assert.equal(allowedRoute('POST', 'cash/' + path), false);
+});
+test('customer cash sales cannot access staff review or settlement', () => {
+  const path = 'cash/sales/11111111-2222-4333-8444-555555555555/';
+  for (const method of ['GET', 'POST']) assert.ok(allowedRoute(method, 'cash/sales'));
+  for (const action of ['cancel', 'code', 'confirm']) assert.ok(allowedRoute('POST', path + action));
+  for (const action of ['review', 'settle']) assert.equal(allowedRoute('POST', path + action), false);
+});
