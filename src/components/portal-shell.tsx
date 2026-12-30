@@ -23,6 +23,7 @@ import {
   Settings2,
   ShieldCheck,
   Wallet,
+  Banknote,
   X,
   Landmark,
   ChartNoAxesCombined,
@@ -48,6 +49,7 @@ const navigationGroups = [
     label: 'دارایی و پرداخت',
     links: [
       { href: '/wallet', label: 'کیف پول', icon: Wallet },
+      { href: '/cash', label: 'دلار نقدی', icon: Banknote },
       { href: '/p2p', label: 'حساب گردان بازار', icon: Handshake },
       { href: '/bank-accounts', label: 'حساب‌های بانکی', icon: Landmark },
     ],

@@ -9,6 +9,7 @@ import { CoinLogo } from './coin-logo';
 import s from './header-search.module.css';
 
 const pages = [
+  { label: 'دلار نقدی', detail: 'خرید و فروش دلار نقدی', href: '/cash', keywords: 'cash USD اسکناس' },
   {
     label: 'کیف پول',
     detail: 'موجودی، واریز و برداشت',
