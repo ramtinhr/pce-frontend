@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
+import { emptyGuest, guestBody, guestValid, GuestFields } from './guest';
 import { SaleHistory, type Sale } from './sales';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -50,7 +51,9 @@ type Order = {
   id: string;
   amount: number;
   buyer: string;
-  receiver: string;
+  receiver: string | null;
+  guest_name?: string;
+  phone_suffix?: string;
   status: keyof typeof labels;
   created_at: string;
   pickups: Pickup[];
@@ -124,6 +127,8 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
   const [coords, setCoords] = useState<[number, number]>();
   const [locating, setLocating] = useState(false);
   const [delegate, setDelegate] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  const [guest, setGuest] = useState(emptyGuest);
   const [receiver, setReceiver] = useState('');
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -135,7 +140,8 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
   const amount = Number(raw);
   const point = coords ?? cities[city];
   const area = coords ? 'موقعیت من' : city;
-  const validReceiver = !delegate || (uuid.test(receiver) && receiver.toLowerCase() !== me);
+  const validReceiver =
+    !delegate || (registered ? uuid.test(receiver) && receiver.toLowerCase() !== me : guestValid(guest));
   const kyc = useQuery({
     queryKey: ['cash-kyc', me],
     queryFn: () => api<{ kyc_level: number }>('/kyc'),
@@ -194,7 +200,7 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
           amount,
           latitude: point[0],
           longitude: point[1],
-          ...(delegate ? { receiver_id: receiver } : {}),
+          ...(delegate ? (registered ? { receiver_id: receiver } : { guest: await guestBody(guest) }) : {}),
         },
       });
       setNewOrder({ ...result, pickups: [] });
@@ -203,17 +209,23 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
       setRaw('');
       setDelegate(false);
       setReceiver('');
+      setGuest(emptyGuest);
+      setRegistered(false);
       setOffset(0);
       if (!offset) void orders.refetch();
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 403
-          ? sell
-            ? 'برای فروش، حساب فعال و احراز هویت لازم است.'
-            : 'برای خریدار و گیرنده، حساب فعال با هویت تأییدشده لازم است. شناسه گیرنده را بررسی کنید.'
-          : e instanceof ApiError
-            ? errorText(e)
-            : 'پاسخ سرور نرسید. پیش از ارسال مجدد، درخواست‌ها را بررسی کنید.',
+        e instanceof ApiError && delegate && !registered && [400, 409, 413].includes(e.status)
+          ? e.status === 409
+            ? 'اطلاعات گیرنده قابل استفاده نیست. اگر گیرنده حساب دارد، گزینه «دارای حساب» را انتخاب کنید.'
+            : 'مشخصات گیرنده و خوانایی تصویر کارت ملی را بررسی کنید. حداقل اندازه تصویر ۲۰۰ در ۲۰۰ پیکسل است.'
+          : e instanceof ApiError && e.status === 403
+            ? sell || !registered
+              ? 'برای ثبت درخواست، حساب فعال و احراز هویت لازم است.'
+              : 'برای خریدار و گیرنده، حساب فعال با هویت تأییدشده لازم است. شناسه گیرنده را بررسی کنید.'
+            : e instanceof ApiError
+              ? errorText(e)
+              : 'پاسخ سرور نرسید. پیش از ارسال مجدد، درخواست‌ها را بررسی کنید.',
       );
     } finally {
       setSaving(false);
@@ -256,6 +268,8 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
                     setSell(value);
                     setDelegate(false);
                     setReceiver('');
+                    setGuest(emptyGuest);
+                    setRegistered(false);
                     setRaw('');
                     setError('');
                   }
@@ -350,7 +364,14 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
                     key={String(other)}
                     type="button"
                     aria-pressed={delegate === other}
-                    onClick={() => setDelegate(other)}
+                    onClick={() => {
+                      setDelegate(other);
+                      if (!other) {
+                        setGuest(emptyGuest);
+                        setRegistered(false);
+                        setReceiver('');
+                      }
+                    }}
                   >
                     {other ? <UsersRound size={18} /> : <UserRound size={18} />}
                     {other ? 'شخص دیگر' : 'خودم'}
@@ -362,20 +383,42 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
           )}
           {delegate && (
             <div className={s.delegate}>
-              <label htmlFor="receiver">شناسه حساب گیرنده</label>
-              <input
-                id="receiver"
-                dir="ltr"
-                autoComplete="off"
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                value={receiver}
-                onChange={(e) => setReceiver(e.target.value.trim())}
-              />
-              <small>
-                گیرنده می‌تواند شناسه‌اش را از همین صفحه کپی کند. هر دو نفر باید هویت تأییدشده داشته باشید و
-                هنگام تحویل، جداگانه کد را تأیید کنید.
-              </small>
-              {receiver && !validReceiver && <p role="alert">شناسه معتبر شخص دیگری را وارد کنید.</p>}
+              <div className={s.switcher} role="group" aria-label="وضعیت حساب گیرنده">
+                {[false, true].map((value) => (
+                  <button
+                    type="button"
+                    key={String(value)}
+                    aria-pressed={registered === value}
+                    onClick={() => {
+                      setRegistered(value);
+                      setGuest(emptyGuest);
+                      setReceiver('');
+                    }}
+                  >
+                    {value ? 'دارای حساب' : 'گیرنده مهمان'}
+                  </button>
+                ))}
+              </div>
+              {!registered ? (
+                <GuestFields guest={guest} change={setGuest} />
+              ) : (
+                <>
+                  <label htmlFor="receiver">شناسه حساب گیرنده</label>
+                  <input
+                    id="receiver"
+                    dir="ltr"
+                    autoComplete="off"
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    value={receiver}
+                    onChange={(e) => setReceiver(e.target.value.trim())}
+                  />
+                  <small>
+                    گیرنده می‌تواند شناسه‌اش را از همین صفحه کپی کند. هر دو نفر باید هویت تأییدشده داشته باشید
+                    و هنگام تحویل، جداگانه کد را تأیید کنید.
+                  </small>
+                  {receiver && !validReceiver && <p role="alert">شناسه معتبر شخص دیگری را وارد کنید.</p>}
+                </>
+              )}
             </div>
           )}
           {demo ? (
@@ -534,7 +577,20 @@ export function CashPage({ depositUsd = false }: { depositUsd?: boolean }) {
           ) : (
             <>
               {' '}
-              <Fact name={delegate ? 'شناسه گیرنده' : 'گیرنده'} value={delegate ? receiver : 'خودم'} />
+              <Fact
+                name={delegate && registered ? 'شناسه گیرنده' : 'گیرنده'}
+                value={delegate ? (registered ? receiver : guest.full_name) : 'خودم'}
+              />
+              {delegate && !registered && (
+                <>
+                  <Fact name="شماره دریافت پیامک" value={guest.phone} />
+                  <Fact name="کد ملی گیرنده" value={guest.national_id} />
+                  <small>
+                    در مرکز تحویل، شما در حساب خودتان تأیید می‌کنید و گیرنده با اصل کارت ملی و کد پیامکی خودش
+                    دلار را دریافت می‌کند.
+                  </small>
+                </>
+              )}
               <p>درخواست برای بررسی دستی ارسال می‌شود. ثبت درخواست به معنی تأیید خرید یا تثبیت قیمت نیست.</p>
             </>
           )}
@@ -637,8 +693,8 @@ function Details({ order: o, me, refresh }: { order: Order; me: string; refresh:
     <div className={s.detail}>
       <Fact name="مبلغ" value={money(o.amount)} />
       <Fact
-        name={other ? (buyer ? 'شناسه گیرنده' : 'شناسه خریدار') : 'گیرنده'}
-        value={other ? (buyer ? o.receiver : o.buyer) : 'خودم'}
+        name={!o.receiver ? 'گیرنده مهمان' : other ? (buyer ? 'شناسه گیرنده' : 'شناسه خریدار') : 'گیرنده'}
+        value={!o.receiver ? (o.guest_name ?? 'مهمان') : other ? (buyer ? o.receiver : o.buyer) : 'خودم'}
       />
       <Fact name="شناسه درخواست" value={o.id} />
       {o.status === 'pending' && (
@@ -655,7 +711,13 @@ function Details({ order: o, me, refresh }: { order: Order; me: string; refresh:
       )}
       {active && (
         <>
-          {other && (
+          {!o.receiver && (
+            <small>
+              وقتی گیرنده در مرکز است، ابتدا شما تحویل را تأیید کنید. سپس متصدی کد جداگانه‌ای به شماره
+              پایان‌یافته به {o.phone_suffix} می‌فرستد. گیرنده باید اصل کارت ملی را ارائه کند.
+            </small>
+          )}
+          {other && o.receiver && (
             <Fact
               name={buyer ? 'تأیید گیرنده' : 'تأیید خریدار'}
               value={

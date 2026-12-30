@@ -586,3 +586,70 @@
     width: 11px;
   }
 }
+.delegate {
+  margin-top: 14px;
+  min-width: 0;
+}
+.guestIntro,
+.cardUpload,
+.removeImage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guestIntro {
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 12px;
+  color: var(--accent-dark);
+  background: color-mix(in srgb, var(--accent-dark) 6%, var(--surface));
+  margin-top: 14px;
+}
+.guestIntro svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.guestPair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0 12px;
+}
+.guestPair > div {
+  min-width: 0;
+}
+.cardUpload {
+  position: relative;
+  justify-content: center;
+  text-align: start;
+  padding: 16px;
+  border: 1px dashed var(--accent-dark);
+  border-radius: 14px;
+  color: var(--accent-dark);
+  font-weight: 600;
+  background: var(--soft);
+}
+.cardUpload:focus-within {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+.cardUpload img {
+  width: 80px;
+  max-height: 68px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.cardUpload input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.guest small[role='alert'],
+.removeImage {
+  color: #b64437;
+}
+.removeImage {
+  font-size: 12px;
+  margin-top: 8px;
+}

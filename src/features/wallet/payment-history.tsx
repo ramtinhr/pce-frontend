@@ -21,15 +21,12 @@ export function PaymentHistory() {
     setBusy(id);
     setError('');
     try {
-      const response = await api<{ payment: Payment }>(
-        `/payments/${encodeURIComponent(id)}/confirm`,
-        { method: 'POST' },
-      );
+      const response = await api<{ payment: Payment }>(`/payments/${encodeURIComponent(id)}/confirm`, {
+        method: 'POST',
+      });
       setResult(response.payment);
       await Promise.all(
-        ['payments', 'wallet', 'entries'].map((key) =>
-          client.invalidateQueries({ queryKey: [key] }),
-        ),
+        ['payments', 'wallet', 'entries'].map((key) => client.invalidateQueries({ queryKey: [key] })),
       );
     } catch (e) {
       setError(errorText(e));
@@ -48,9 +45,7 @@ export function PaymentHistory() {
         if (!active) return;
         setResult(response.payment);
         await Promise.all(
-          ['payments', 'wallet', 'entries'].map((key) =>
-            client.invalidateQueries({ queryKey: [key] }),
-          ),
+          ['payments', 'wallet', 'entries'].map((key) => client.invalidateQueries({ queryKey: [key] })),
         );
       })
       .catch((e) => {
@@ -61,6 +56,36 @@ export function PaymentHistory() {
     };
   }, [paymentId, demo, client]);
   const current = history.data?.payments.find((p) => p.id === result?.id) ?? result;
+  // The return page observes worker settlement without submitting more charges.
+  const awaiting =
+    current && ['creating', 'pending', 'verified'].includes(current.status) ? current.id : null;
+  useEffect(() => {
+    if (!awaiting || demo) return;
+    let active = true;
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const { payment } = await api<{ payment: Payment }>('/payments/' + awaiting);
+        if (!active) return;
+        setResult(payment);
+        if (!['creating', 'pending', 'verified'].includes(payment.status)) {
+          await Promise.all(
+            ['payments', 'wallet', 'entries'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+          );
+          return;
+        }
+      } catch {
+        // A temporary network error does not decide the payment outcome.
+      }
+      if (active && ++attempts < 20) timer = setTimeout(poll, 3000);
+    }
+    timer = setTimeout(poll, 1500);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [awaiting, demo, client]);
   return (
     <>
       {current && <p role="status">{paymentStatus[current.status]}</p>}
